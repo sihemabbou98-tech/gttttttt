@@ -1,0 +1,189 @@
+﻿<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>تتبع النقاط - فقاعات متلألئة</title>
+<style>
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: #f0f8ff;
+    font-family: sans-serif;
+  }
+  canvas {
+    background: #ffffff;
+    border: 2px solid #333;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="500" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+// الأشكال
+const shapes = {
+  circle: [
+    {x: 250, y: 100},
+    {x: 350, y: 200},
+    {x: 300, y: 350},
+    {x: 200, y: 350},
+    {x: 150, y: 200},
+    {x: 250, y: 100}
+  ],
+  square: [
+    {x:150, y:150},
+    {x:350, y:150},
+    {x:350, y:350},
+    {x:150, y:350},
+    {x:150, y:150}
+  ],
+  rectangle: [
+    {x:150, y:180},
+    {x:350, y:180},
+    {x:350, y:320},
+    {x:150, y:320},
+    {x:150, y:180}
+  ],
+  triangle: [
+    {x:250, y:100},
+    {x:400, y:350},
+    {x:100, y:350},
+    {x:250, y:100}
+  ],
+  star: [
+    {x:250, y:100},
+    {x:280, y:200},
+    {x:380, y:200},
+    {x:300, y:250},
+    {x:330, y:350},
+    {x:250, y:280},
+    {x:170, y:350},
+    {x:200, y:250},
+    {x:120, y:200},
+    {x:220, y:200},
+    {x:250, y:100}
+  ],
+  heart: [
+    {x:250, y:300},
+    {x:100, y:150},
+    {x:180, y:50},
+    {x:250, y:120},
+    {x:320, y:50},
+    {x:400, y:150},
+    {x:250, y:300}
+  ]
+};
+
+let shapeNames = Object.keys(shapes);
+let currentShapeIndex = 0;
+let points = shapes[shapeNames[currentShapeIndex]];
+let currentPoint = 0;
+
+// فقاعات متلألئة
+let bubbles = [];
+
+function createBubbles() {
+  bubbles = [];
+  for (let i = 0; i < 50; i++) {
+    bubbles.push({
+      x: Math.random() * canvas.width,
+      y: canvas.height,
+      radius: 5 + Math.random() * 12,
+      speed: 1 + Math.random() * 3,
+      dx: (Math.random() - 0.5) * 2,
+      hue: Math.random() * 360,
+      dh: 1 + Math.random() * 3, // سرعة تغيير اللون
+      alpha: 0.7 + Math.random() * 0.3
+    });
+  }
+}
+
+function drawBubbles() {
+  bubbles.forEach(b => {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${b.hue}, 80%, 60%, ${b.alpha})`;
+    ctx.fill();
+
+    // تحديث موقع الفقاعة
+    b.y -= b.speed;
+    b.x += b.dx;
+
+    // تحديث اللون تدريجياً
+    b.hue += b.dh;
+    if (b.hue > 360) b.hue -= 360;
+  });
+
+  // إزالة الفقاعات التي تجاوزت الأعلى
+  bubbles = bubbles.filter(b => b.y + b.radius > 0);
+}
+
+// رسم النقاط والخطوط
+function drawPoints() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // الخطوط المتصلة
+  if (currentPoint > 0) {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for(let i=1; i<=currentPoint; i++){
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.strokeStyle = "blue";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // النقاط الملونة مع الأرقام
+  points.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+    ctx.fillStyle = (i === currentPoint) ? "red" : "orange";
+    ctx.fill();
+    ctx.fillStyle = "black";
+    ctx.font = "14px Arial";
+    ctx.fillText(i+1, p.x - 5, p.y + 5);
+  });
+
+  // رسم الفقاعات
+  drawBubbles();
+}
+
+// التحقق من النقطة التي تم الضغط عليها
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const p = points[currentPoint];
+  const distance = Math.sqrt((mx - p.x)**2 + (my - p.y)**2);
+
+  if (distance < 15) {
+    currentPoint++;
+    if (currentPoint === points.length) {
+      createBubbles(); // فقاعات متلألئة
+      setTimeout(() => {
+        currentShapeIndex = (currentShapeIndex + 1) % shapeNames.length;
+        points = shapes[shapeNames[currentShapeIndex]];
+        currentPoint = 0;
+      }, 2000);
+    }
+  }
+  drawPoints();
+});
+
+// تحديث مستمر للفقاعات والنقاط
+function animate() {
+  drawPoints();
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
